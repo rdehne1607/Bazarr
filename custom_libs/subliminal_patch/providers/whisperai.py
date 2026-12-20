@@ -1,6 +1,14 @@
 from __future__ import absolute_import
 
 import functools
+import io
+import wave
+import requests
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+import secrets
+import re
 import logging
 import os
 import time
@@ -443,6 +451,57 @@ class WhisperAIProvider(Provider):
 
     @functools.lru_cache(2)
     def encode_audio_stream(self, path, ffmpeg_path, audio_stream_language=None):
+        if not os.getenv("MEDIA_LIBRARIES") or not path.startswith("/libraries/"):
+            return self._encode_audio_stream(path, ffmpeg_path, audio_stream_language)
+        from app import media_store
+        key = media_store._key(path)
+        api, bucket = media_store._store(key)
+        payload, _ = media_store._resolve(key)
+        if not payload:
+            return None
+        target = dict(Bucket=bucket, Key=payload)
+        size = api.head_object(**target)["ContentLength"]
+        route = "/" + secrets.token_urlsafe(32)
+
+        class Media(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_HEAD(self):
+                self.do_GET(False)
+
+            def do_GET(self, stream=True):
+                if self.path != route:
+                    return self.send_error(404)
+                header = self.headers.get("Range")
+                match = re.fullmatch(r"bytes=(\d+)-(\d*)", header or "bytes=0-")
+                if not match:
+                    return self.send_error(416)
+                start, end = int(match[1]), min(size - 1, int(match[2] or size - 1))
+                if start > end:
+                    return self.send_error(416)
+                self.send_response(206 if header else 200)
+                self.send_header("Content-Length", str(end - start + 1))
+                self.send_header("Accept-Ranges", "bytes")
+                if header:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.end_headers()
+                if stream:
+                    with closing(api.get_object(**target, Range=f"bytes={start}-{end}")["Body"]) as body:
+                        try:
+                            for chunk in body.iter_chunks(262144):
+                                self.wfile.write(chunk)
+                        except (BrokenPipeError, ConnectionResetError):
+                            pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Media) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                return self._encode_audio_stream(f"http://127.0.0.1:{server.server_port}{route}", ffmpeg_path, audio_stream_language)
+            finally:
+                server.shutdown()
+
+    def _encode_audio_stream(self, path, ffmpeg_path, audio_stream_language=None):
         logger.debug("Encoding audio stream to WAV with ffmpeg")
 
         try:
@@ -697,6 +756,28 @@ class WhisperAIProvider(Provider):
         startTime = time.time()
         video_name = subtitle.video.original_path if self.pass_video_name else None
 
+        if os.getenv("MEDIA_LOCALAI_URL"):
+            operation = "translations" if subtitle.task == "translate" else "transcriptions"
+            params = {"response_format": "srt", "model": os.environ["MEDIA_WHISPER_MODEL"]}
+            if operation == "transcriptions":
+                params["language"] = input_language
+            audio = io.BytesIO()
+            with wave.open(audio, "wb") as wav:
+                wav.setparams((1, 2, 16000, 0, "NONE", ""))
+                wav.writeframes(out)
+            audio.seek(0)
+            try:
+                response = requests.post(os.environ["MEDIA_LOCALAI_URL"] + "/v1/audio/" + operation,
+                                         data=params, files={"file": ("audio.wav", audio, "audio/wav")},
+                                         headers={"Authorization": "Bearer " + os.environ["MEDIA_LOCALAI_KEY"]},
+                                         timeout=(self.response, self.timeout), allow_redirects=False)
+                if response.status_code == 200 and b" --> " in response.content:
+                    subtitle.content = response.content
+                    return
+            except requests.RequestException:
+                logger.warning("LocalAI unavailable, using Whisper ASR")
+            finally:
+                audio.close()
         r = self.session.post(f"{self.endpoint}/asr",
                               params={'task': subtitle.task, 'language': input_language, 'output': 'srt', 'encode': 'false',
                                       'video_file': video_name},

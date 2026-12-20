@@ -1781,3 +1781,11 @@ if os.getenv("MEDIA_WHISPER_URL"):
 if os.getenv("MEDIA_LINGARR_URL"):
     settings.translator.translator_type = "lingarr"
     settings.translator.lingarr_url = os.environ["MEDIA_LINGARR_URL"].rstrip("/")
+
+if os.getenv("MEDIA_BAZARR_KEY"):
+    settings.auth.apikey = os.environ["MEDIA_BAZARR_KEY"]
+    for name in ("radarr", "sonarr"):
+        setattr(settings.general, "use_" + name, True)
+        node = getattr(settings, name)
+        node.ip = os.environ["MEDIA_" + name.upper() + "_HOST"]
+        node.apikey = os.environ["MEDIA_" + name.upper() + "_KEY"]
