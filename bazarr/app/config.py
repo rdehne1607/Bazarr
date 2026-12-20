@@ -1770,3 +1770,14 @@ def initialize_plex():
             logging.warning("Plex OAuth cache cleanup - module not found")
     
     logging.debug("Plex configuration initialized")
+
+# Keep the service token in the process environment, never serialize it into settings.
+if os.getenv("MEDIA_WHISPER_URL"):
+    settings.whisperai.endpoint = os.environ["MEDIA_WHISPER_URL"].rstrip("/")
+    settings.general.use_whisper_fallback = True
+    settings.general.use_whisper_fallback_series = True
+    if "whisperai" not in settings.general.enabled_providers:
+        settings.general.enabled_providers = [*settings.general.enabled_providers, "whisperai"]
+if os.getenv("MEDIA_LINGARR_URL"):
+    settings.translator.translator_type = "lingarr"
+    settings.translator.lingarr_url = os.environ["MEDIA_LINGARR_URL"].rstrip("/")

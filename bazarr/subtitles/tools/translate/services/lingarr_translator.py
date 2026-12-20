@@ -221,8 +221,8 @@ class LingarrTranslatorService:
                          f'media context')
 
             headers = {"Content-Type": "application/json"}
-            if settings.translator.lingarr_token:
-                headers["X-Api-Key"] = settings.translator.lingarr_token
+            if (os.getenv("MEDIA_LINGARR_KEY") or settings.translator.lingarr_token):
+                headers["X-Api-Key"] = (os.getenv("MEDIA_LINGARR_KEY") or settings.translator.lingarr_token)
 
             # The POST runs in a worker thread so this job can notice a user cancellation while Lingarr is busy.
             executor = ThreadPoolExecutor(max_workers=1)

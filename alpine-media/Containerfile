@@ -7,7 +7,7 @@ RUN curl -fsSL --retry 3 https://www.rarlab.com/rar/unrarsrc-7.3.3.tar.gz -o unr
  && tar xzf unrar.tar.gz && make -C unrar -j4 unrar
 
 FROM docker.io/library/alpine:3.23
-RUN apk add --no-cache ca-certificates tzdata 7zip python3 py3-boto3 py3-numpy py3-pillow py3-lxml py3-cryptography py3-psutil py3-orjson py3-brotli py3-cffi py3-requests py3-setuptools libstdc++ ffmpeg \
+RUN apk add --no-cache ca-certificates tzdata 7zip python3 py3-boto3 py3-psycopg2 py3-numpy py3-pillow py3-lxml py3-cryptography py3-psutil py3-orjson py3-brotli py3-cffi py3-requests py3-setuptools libstdc++ ffmpeg \
  && mkdir -p /config /downloads /media && chown 1000:1000 /config /downloads /media
 ENV HOME=/config MEDIA_SETTINGS_DIR=/config/media-native
 ENV PYTHONDONTWRITEBYTECODE=1 PATH="/app/venv/bin:${PATH}"
