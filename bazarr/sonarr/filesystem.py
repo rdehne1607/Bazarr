@@ -1,6 +1,7 @@
 # coding=utf-8
 
 import requests
+from app.media_oauth import arr_request
 import logging
 
 from urllib.parse import urlencode
@@ -21,7 +22,7 @@ def browse_sonarr_filesystem(path='#'):
     })
     url_sonarr_api_filesystem = f"{url_api_sonarr()}filesystem?{query}"
     try:
-        r = requests.get(url_sonarr_api_filesystem, timeout=int(settings.sonarr.http_timeout), verify=False,
+        r = arr_request(requests.get, url_sonarr_api_filesystem, timeout=int(settings.sonarr.http_timeout), verify=False,
                          headers=HEADERS)
         r.raise_for_status()
     except requests.exceptions.HTTPError:

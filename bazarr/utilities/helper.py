@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import os
 import logging
 import hashlib
@@ -286,10 +287,12 @@ def get_target_folder(file_path: str) -> str | None:
             return None
         fld = force_unicode(fld)
 
-        if not os.path.isdir(fld):
+        if not media_store.isdir(fld):
             try:
-                os.makedirs(fld)
+                media_store.makedirs(fld)
             except Exception:
+                if media_store.owns(fld):
+                    raise
                 logging.error(f'BAZARR is unable to create directory to save subtitles: {fld}')
                 fld = None
     else:

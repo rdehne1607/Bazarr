@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import base64
 import json
 import logging
@@ -70,7 +71,7 @@ class LapseSyncer(SubSyncer):
             source = video_path
             stream = reference if reference and reference[:2] in ('a:', 's:') and reference[2:].isdigit() else None
             no_embedded = False
-            if reference and not stream and reference != video_path and os.path.isfile(reference):
+            if reference and not stream and reference != video_path and media_store.isfile(reference):
                 source = reference
             elif not stream:
                 force_audio = settings.subsync.force_audio and not force_sync
@@ -86,14 +87,14 @@ class LapseSyncer(SubSyncer):
                        'sub_track': track if kind == 's' else None}
 
             # lapse only writes a file when it is sure, don't pick up an old attempt
-            if os.path.isfile(srtout):
-                os.remove(srtout)
+            if media_store.isfile(srtout):
+                media_store.remove(srtout)
             if url:
                 result = self._run_remote(url, source, video_path, srt_path, srtout, options, job_id)
             else:
                 result = self._run_local(exe, source, srt_path, srtout, options, job_id)
 
-            if result['verdict'] != 'solid' or not os.path.isfile(srtout):
+            if result['verdict'] != 'solid' or not media_store.isfile(srtout):
                 why = f'{result["verdict"]}: {result.get("why") or "nothing to change"}'
                 logging.warning(f'BAZARR LAPSE left these subtitles untouched ({why}): {srt_path}')
                 jobs_queue.update_job_progress(job_id=job_id, progress_message=f'Subtitles left untouched ({why})')
@@ -120,8 +121,8 @@ class LapseSyncer(SubSyncer):
         except (OSError, RuntimeError, ValueError, requests.RequestException) as e:
             logging.error(f'BAZARR LAPSE failed for this subtitle file: {srt_path}. {e}')
         finally:
-            if os.path.isfile(srtout):
-                os.remove(srtout)
+            if media_store.isfile(srtout):
+                media_store.remove(srtout)
 
     def _run_local(self, exe, source, srt_path, srtout, options, job_id):
         command = [exe, source, srt_path, '--output', srtout, '--no-backup', '--no-sidecar', '--json']
@@ -146,7 +147,7 @@ class LapseSyncer(SubSyncer):
     @staticmethod
     def _run_remote(url, source, video_path, srt_path, srtout, options, job_id):
         def encode(path):
-            with open(path, 'rb') as f:
+            with media_store.open(path, 'rb') as f:
                 return base64.b64encode(f.read()).decode()
 
         payload = {'video': video_path, 'subtitle': encode(srt_path), 'filename': os.path.basename(srt_path),
@@ -185,7 +186,7 @@ class LapseSyncer(SubSyncer):
                                                    progress_max=100, progress_message=message['phase'])
                     continue
                 if message['subtitle']:
-                    with open(srtout, 'wb') as f:
+                    with media_store.open(srtout, 'wb') as f:
                         f.write(base64.b64decode(message['subtitle']))
                 return message['done']
         raise RuntimeError('The connection to LAPSE closed before it sent a result')

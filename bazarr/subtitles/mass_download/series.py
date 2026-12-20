@@ -2,6 +2,7 @@
 # fmt: off
 
 
+from app import media_store
 import logging
 import operator
 import os
@@ -44,7 +45,7 @@ def series_download_subtitles(no, job_id=None, job_sub_function=False):
         jobs_queue.update_job_progress(job_id=job_id, progress_message="Series not found in database.")
         return
 
-    if series_row and not os.path.exists(path_mappings.path_replace(series_row.path)):
+    if series_row and not media_store.exists(path_mappings.path_replace(series_row.path)):
         raise OSError
 
     conditions = [(TableEpisodes.sonarrSeriesId == no),
@@ -158,7 +159,7 @@ def episode_download_subtitles(no: int | None, job_id: int | None = None, job_su
 
     episodePath = path_mappings.path_replace(episode.path)
 
-    if not os.path.exists(episodePath):
+    if not media_store.exists(episodePath):
         logging.debug(f"BAZARR episode file not found. Path mapping issue?: {episodePath}")
         jobs_queue.update_job_progress(job_id=job_id, progress_message=f"Episode path doesn't exists: {episodePath}")
         raise OSError
@@ -237,7 +238,7 @@ def episode_download_specific_subtitles(sonarr_series_id, sonarr_episode_id, lan
 
     episodePath = path_mappings.path_replace(episodeInfo.path)
 
-    if not os.path.exists(episodePath):
+    if not media_store.exists(episodePath):
         return 'Episode file not found. Path mapping issue?', 500
 
     sceneName = episodeInfo.sceneName

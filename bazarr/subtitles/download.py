@@ -1,6 +1,7 @@
 # coding=utf-8
 # fmt: off
 
+from app import media_store
 import os
 import sys
 import logging
@@ -398,7 +399,7 @@ def _remove_superseded_subtitle(previous_path: str, saved_subtitles: list, forma
         stem = os.path.splitext(subtitle.storage_path)[0]
         for fmt in formats:
             written = stem + ('.srt' if fmt == 'srt' else f'.{fmt}')
-            if os.path.exists(previous_path) and os.path.exists(written):
+            if media_store.exists(previous_path) and media_store.exists(written):
                 try:
                     if os.path.samefile(previous_path, written):
                         return
@@ -408,7 +409,7 @@ def _remove_superseded_subtitle(previous_path: str, saved_subtitles: list, forma
             if os.path.normcase(os.path.abspath(previous_path)) == os.path.normcase(os.path.abspath(written)):
                 return
     try:
-        os.remove(previous_path)
+        media_store.remove(previous_path)
     except OSError:
         pass
 

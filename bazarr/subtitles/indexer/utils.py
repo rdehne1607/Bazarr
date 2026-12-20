@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import os
 import logging
 
@@ -21,17 +22,17 @@ def get_external_subtitles_path(file, subtitle):
         path = os.path.join(fld, subtitle)
     elif settings.general.subfolder == "absolute":
         custom_fld = settings.general.subfolder_custom
-        if os.path.exists(os.path.join(fld, subtitle)):
+        if media_store.exists(os.path.join(fld, subtitle)):
             path = os.path.join(fld, subtitle)
-        elif os.path.exists(os.path.join(custom_fld, subtitle)):
+        elif media_store.exists(os.path.join(custom_fld, subtitle)):
             path = os.path.join(custom_fld, subtitle)
         else:
             path = None
     elif settings.general.subfolder == "relative":
         custom_fld = os.path.join(fld, settings.general.subfolder_custom)
-        if os.path.exists(os.path.join(fld, subtitle)):
+        if media_store.exists(os.path.join(fld, subtitle)):
             path = os.path.join(fld, subtitle)
-        elif os.path.exists(os.path.join(custom_fld, subtitle)):
+        elif media_store.exists(os.path.join(custom_fld, subtitle)):
             path = os.path.join(custom_fld, subtitle)
         else:
             path = None
@@ -48,14 +49,14 @@ def guess_external_subtitles(dest_folder, subtitles, previously_indexed_subtitle
         if previously_indexed_subtitles_to_exclude and not language:
             for external_subtitles in previously_indexed_subtitles_to_exclude:
                 if (external_subtitles['path'] == subtitle_path and
-                        external_subtitles['file_size'] == os.stat(subtitle_path).st_size):
+                        external_subtitles['file_size'] == media_store.stat(subtitle_path).st_size):
                     subtitles[subtitle] = _get_lang_from_str(external_subtitles['code2'],
                                                              external_subtitles['forced'],
                                                              external_subtitles['hi'])
                     break
 
         if not language:
-            if os.path.exists(subtitle_path) and os.path.splitext(subtitle_path)[1] in core.SUBTITLE_EXTENSIONS:
+            if media_store.exists(subtitle_path) and os.path.splitext(subtitle_path)[1] in core.SUBTITLE_EXTENSIONS:
                 logging.debug("BAZARR falling back to file content analysis to detect language.")
                 detected_language = None
 
@@ -63,7 +64,7 @@ def guess_external_subtitles(dest_folder, subtitles, previously_indexed_subtitle
                 forced = True if os.path.splitext(os.path.splitext(subtitle)[0])[1] == '.forced' else False
 
                 # to improve performance, skip detection of files larger that 1M
-                if os.path.getsize(subtitle_path) > MAXIMUM_SUBTITLE_SIZE:
+                if media_store.getsize(subtitle_path) > MAXIMUM_SUBTITLE_SIZE:
                     logging.debug(f"BAZARR subtitles file is too large to be text based. Skipping this file: "
                                   f"{subtitle_path}")
                     continue
@@ -72,7 +73,7 @@ def guess_external_subtitles(dest_folder, subtitles, previously_indexed_subtitle
                 if encoding is None:
                     continue
 
-                with open(subtitle_path, 'r', encoding=encoding) as f:
+                with media_store.open(subtitle_path, 'r', encoding=encoding) as f:
                     text = f.read()
 
                 detected_language = guess_language(text)
@@ -107,9 +108,9 @@ def guess_external_subtitles(dest_folder, subtitles, previously_indexed_subtitle
             subtitle_path = os.path.join(dest_folder, subtitle)
 
             # check if file exist:
-            if os.path.exists(subtitle_path) and os.path.splitext(subtitle_path)[1] in core.SUBTITLE_EXTENSIONS:
+            if media_store.exists(subtitle_path) and os.path.splitext(subtitle_path)[1] in core.SUBTITLE_EXTENSIONS:
                 # to improve performance, skip detection of files larger that 1M
-                if os.path.getsize(subtitle_path) > MAXIMUM_SUBTITLE_SIZE:
+                if media_store.getsize(subtitle_path) > MAXIMUM_SUBTITLE_SIZE:
                     logging.debug(f"BAZARR subtitles file is too large to be text based. Skipping this file: "
                                   f"{subtitle_path}")
                     continue
@@ -118,7 +119,7 @@ def guess_external_subtitles(dest_folder, subtitles, previously_indexed_subtitle
                 if encoding is None:
                     continue
 
-                with open(subtitle_path, 'r', encoding=encoding) as f:
+                with media_store.open(subtitle_path, 'r', encoding=encoding) as f:
                     text = f.read()
 
                 if os.path.splitext(subtitle_path)[1] == 'srt':

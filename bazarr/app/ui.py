@@ -2,6 +2,8 @@
 
 import os
 import requests
+from app.media_oauth import arr_request
+from app import media_native
 import mimetypes
 
 from pathlib import Path
@@ -70,6 +72,16 @@ def check_login(actual_method):
                 return abort(401)
         return actual_method(*args, **kwargs)
     return wrapper
+
+
+@ui_bp.route("/media-settings", methods=["GET", "POST"])
+@ui_bp.route("/media-settings.js", methods=["GET"])
+@check_login
+def native_settings():
+    body, mime = media_native.render(request.method, request.path.endswith(".js"), request.form.get("payload", ""))
+    if body is None:
+        abort(404)
+    return Response(body, mimetype=mime, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
 
 
 @ui_bp.route('/', defaults={'path': ''})
@@ -151,7 +163,7 @@ def _proxy_image(url_image):
     :returns: the proxied image response, or an empty 404 if unavailable
     """
     try:
-        req = requests.get(url_image, stream=True, timeout=15, verify=False, headers=HEADERS)
+        req = arr_request(requests.get, url_image, stream=True, timeout=15, verify=False, headers=HEADERS)
     except requests.RequestException:
         return '', 404
     else:
@@ -251,7 +263,10 @@ def proxy(protocol, url):
     url = f'{protocol}://{unquote(url)}'
     params = request.args
     try:
-        result = requests.get(url, params, allow_redirects=False, verify=False, timeout=5, headers=HEADERS)
+        if params.get("apikey") == "oauth" and url.endswith(("/api/system/status", "/api/v3/system/status")):
+            result = arr_request(requests.get, url + "?apikey=oauth", timeout=5, headers=HEADERS)
+        else:
+            result = requests.get(url, params, allow_redirects=False, verify=False, timeout=5, headers=HEADERS)
     except Exception as e:
         return dict(status=False, error=repr(e))
     else:

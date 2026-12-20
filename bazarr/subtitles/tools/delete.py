@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import os
 import logging
 
@@ -71,7 +72,7 @@ def delete_subtitles(media_type, language, forced, hi, media_path, subtitles_pat
 
     if media_type == 'series':
         try:
-            os.remove(pr(subtitles_path))
+            media_store.remove(pr(subtitles_path))
         except OSError:
             logging.exception(f'BAZARR cannot delete subtitles file: {subtitles_path}')
             store_subtitles(sonarr_episode_id)
@@ -102,7 +103,7 @@ def delete_subtitles(media_type, language, forced, hi, media_path, subtitles_pat
             return True
     else:
         try:
-            os.remove(pr(subtitles_path))
+            media_store.remove(pr(subtitles_path))
         except OSError:
             logging.exception(f'BAZARR cannot delete subtitles file: {subtitles_path}')
             store_subtitles_movie(radarr_id)

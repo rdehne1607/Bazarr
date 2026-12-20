@@ -10,13 +10,12 @@ class AuthHubConnection(BaseHubConnection):
             self.headers = headers
         self.auth_function = auth_function
         super(AuthHubConnection, self).__init__(headers=headers, **kwargs)
+        self.transport.refresh_authorization = self.auth_function
 
     def start(self):
         try:
             Helpers.get_logger().debug("Starting connection ...")
             self.token = self.auth_function()
-            Helpers.get_logger()\
-                .debug("auth function result {0}".format(self.token))
             self.headers["Authorization"] = "Bearer " + self.token
             return super(AuthHubConnection, self).start()
         except Exception as ex:

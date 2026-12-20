@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import json
 import logging
 import os
@@ -229,7 +230,7 @@ class SubSyncer:
 
         self.ffmpeg_path = os.path.dirname(ffmpeg_exe)
         try:
-            if reference and reference != video_path and os.path.isfile(reference):
+            if reference and reference != video_path and media_store.isfile(reference):
                 # subtitles path provided
                 self.reference = reference
 
@@ -292,8 +293,8 @@ class SubSyncer:
 
             self.args = unparsed_args
 
-            if os.path.isfile(self.srtout):
-                os.remove(self.srtout)
+            if media_store.isfile(self.srtout):
+                media_store.remove(self.srtout)
                 logging.debug('BAZARR deleted the previous subtitles synchronization attempt file.')
 
             self.sync_result = self._run_in_subprocess(unparsed_args)
@@ -301,8 +302,8 @@ class SubSyncer:
             result = self.sync_result
         except JobCanceled:
             # the worker was killed: drop its partial output and keep the original subtitles
-            if os.path.isfile(self.srtout):
-                os.remove(self.srtout)
+            if media_store.isfile(self.srtout):
+                media_store.remove(self.srtout)
             raise
         except Exception:
             logging.exception(
@@ -312,18 +313,18 @@ class SubSyncer:
                 return result
             if not result.get('sync_was_successful'):
                 # ffsubsync rejected the alignment (low quality or anti-correlated score): keep the original subtitles
-                if os.path.isfile(self.srtout):
-                    os.remove(self.srtout)
+                if media_store.isfile(self.srtout):
+                    media_store.remove(self.srtout)
                 message = (f'{language_from_alpha2(srt_lang)} subtitles synchronization was rejected, '
                            f'original subtitles left untouched.')
                 logging.warning(f'BAZARR subtitles synchronization was rejected, original subtitles left untouched: '
                                 f'{self.srtin}')
                 if self.job_id:
                     jobs_queue.update_job_progress(job_id=self.job_id, progress_message=message)
-            elif os.path.isfile(self.srtout):
+            elif media_store.isfile(self.srtout):
                 if not settings.subsync.debug:
-                    os.remove(self.srtin)
-                    os.rename(self.srtout, self.srtin)
+                    media_store.remove(self.srtin)
+                    media_store.rename(self.srtout, self.srtin)
 
                     offset_seconds = result['offset_seconds'] or 0
                     framerate_scale_factor = result['framerate_scale_factor'] or 0

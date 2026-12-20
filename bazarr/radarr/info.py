@@ -2,6 +2,7 @@
 
 import logging
 import requests
+from app.media_oauth import arr_request
 import datetime
 import semver
 
@@ -31,7 +32,7 @@ class GetRadarrInfo:
         if settings.general.use_radarr:
             try:
                 rv = f"{url_radarr()}/api/system/status?apikey={settings.radarr.apikey}"
-                radarr_json = requests.get(rv, timeout=int(settings.radarr.http_timeout), verify=False,
+                radarr_json = arr_request(requests.get, rv, timeout=int(settings.radarr.http_timeout), verify=False,
                                            headers=HEADERS).json()
                 if 'version' in radarr_json:
                     radarr_version = radarr_json['version']
@@ -40,7 +41,7 @@ class GetRadarrInfo:
             except JSONDecodeError:
                 try:
                     rv = f"{url_radarr()}/api/v3/system/status?apikey={settings.radarr.apikey}"
-                    radarr_version = requests.get(rv, timeout=int(settings.radarr.http_timeout), verify=False,
+                    radarr_version = arr_request(requests.get, rv, timeout=int(settings.radarr.http_timeout), verify=False,
                                                   headers=HEADERS).json()['version']
                 except (RequestException, JSONDecodeError, KeyError):
                     logging.debug('BAZARR cannot get Radarr version')

@@ -21,7 +21,7 @@ import {
   Selector,
   Text,
 } from "@/pages/Settings/components";
-import { toggleState } from "@/utilities";
+import { Environment, toggleState } from "@/utilities";
 import ExternalWebhookSelector from "./ExternalWebhookSelector";
 import { proxyOptions, securityOptions } from "./options";
 
@@ -92,6 +92,7 @@ const SettingsGeneralView: FunctionComponent = () => {
         </Message>
       </Section>
       <Section header="Security">
+        <a href={`${Environment.baseUrl}/media-settings`}>Storage and OAuth</a>
         <Selector
           label="Authentication"
           clearable

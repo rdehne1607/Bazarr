@@ -118,8 +118,11 @@ def normalize_flag_token(value):
 
 
 def authenticate(actual_method):
+    from app.media_oauth import authorized
     @wraps(actual_method)
     def wrapper(*args, **kwargs):
+        if authorized(request.headers.get("Authorization")):
+            return actual_method(*args, **kwargs)
         if is_valid_apikey(request.args.get('apikey'), request.form.get('apikey'), request.headers.get('X-API-KEY'),
                            apikey_settings=settings.auth.apikey):
             return actual_method(*args, **kwargs)

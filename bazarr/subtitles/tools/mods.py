@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import os
 import logging
 
@@ -23,7 +24,7 @@ def subtitles_apply_mods(language, subtitle_path, mods, video_path):
     single = settings.general.single_language
 
     sub = Subtitle(lang_obj, mods=mods, original_format=True)
-    with open(subtitle_path, 'rb') as f:
+    with media_store.open(subtitle_path, 'rb') as f:
         sub.content = f.read()
 
     if not sub.is_valid():
@@ -53,13 +54,13 @@ def subtitles_apply_mods(language, subtitle_path, mods, video_path):
         else:
             modded_subtitles_path = subtitle_path
 
-        if os.path.exists(subtitle_path):
-            os.remove(subtitle_path)
+        if media_store.exists(subtitle_path):
+            media_store.remove(subtitle_path)
 
-        if os.path.exists(modded_subtitles_path):
-            os.remove(modded_subtitles_path)
+        if media_store.exists(modded_subtitles_path):
+            media_store.remove(modded_subtitles_path)
 
-        with open(modded_subtitles_path, 'wb') as f:
+        with media_store.open(modded_subtitles_path, 'wb') as f:
             f.write(content)
 
         return modded_subtitles_path

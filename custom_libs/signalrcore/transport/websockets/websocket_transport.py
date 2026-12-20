@@ -73,6 +73,8 @@ class WebsocketTransport(BaseTransport):
         if not reconnecting:
             self._stopped = False
             self._next_reconnect_at = 0
+        if reconnecting and hasattr(self, "refresh_authorization"):
+            self.headers["Authorization"] = "Bearer " + self.refresh_authorization()
         if not self.skip_negotiation:
             self.negotiate()
         if self._stopped:

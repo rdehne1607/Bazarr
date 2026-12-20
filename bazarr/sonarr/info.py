@@ -2,6 +2,7 @@
 
 import logging
 import requests
+from app.media_oauth import arr_request
 import datetime
 import semver
 
@@ -31,7 +32,7 @@ class GetSonarrInfo:
         if settings.general.use_sonarr:
             try:
                 sv = f"{url_sonarr()}/api/system/status?apikey={settings.sonarr.apikey}"
-                sonarr_json = requests.get(sv, timeout=int(settings.sonarr.http_timeout), verify=False,
+                sonarr_json = arr_request(requests.get, sv, timeout=int(settings.sonarr.http_timeout), verify=False,
                                            headers=HEADERS).json()
                 if 'version' in sonarr_json:
                     sonarr_version = sonarr_json['version']
@@ -40,7 +41,7 @@ class GetSonarrInfo:
             except JSONDecodeError:
                 try:
                     sv = f"{url_sonarr()}/api/v3/system/status?apikey={settings.sonarr.apikey}"
-                    sonarr_version = requests.get(sv, timeout=int(settings.sonarr.http_timeout), verify=False,
+                    sonarr_version = arr_request(requests.get, sv, timeout=int(settings.sonarr.http_timeout), verify=False,
                                                   headers=HEADERS).json()['version']
                 except (RequestException, JSONDecodeError, KeyError):
                     logging.debug('BAZARR cannot get Sonarr version')

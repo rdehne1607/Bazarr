@@ -14,6 +14,7 @@ from collections import deque
 from time import sleep
 
 from constants import HEADERS
+from app.media_oauth import target_token
 from app.event_handler import event_stream
 from sonarr.sync.episodes import sync_episodes, sync_one_episode
 from sonarr.sync.series import update_series, update_one_series
@@ -177,12 +178,15 @@ class SonarrSignalrClient:
 
     def configure(self):
         self.apikey_sonarr = settings.sonarr.apikey
+        base = url_sonarr()
+        url = base + "/signalr/messages"
+        options = {"verify_ssl": False, "headers": dict(HEADERS)}
+        if self.apikey_sonarr == "oauth":
+            options.update(verify_ssl=True, access_token_factory=lambda: target_token(base))
+        else:
+            url += "?access_token=" + quote(self.apikey_sonarr, safe="")
         self.connection = HubConnectionBuilder() \
-            .with_url(f"{url_sonarr()}/signalr/messages?access_token={quote(self.apikey_sonarr, safe='')}",
-                      options={
-                          "verify_ssl": False,
-                          "headers": HEADERS
-                      }) \
+            .with_url(url, options=options) \
             .with_automatic_reconnect({
                 "type": "raw",
                 "keep_alive_interval": 5,
@@ -254,12 +258,15 @@ class RadarrSignalrClient:
 
     def configure(self):
         self.apikey_radarr = settings.radarr.apikey
+        base = url_radarr()
+        url = base + "/signalr/messages"
+        options = {"verify_ssl": False, "headers": dict(HEADERS)}
+        if self.apikey_radarr == "oauth":
+            options.update(verify_ssl=True, access_token_factory=lambda: target_token(base))
+        else:
+            url += "?access_token=" + quote(self.apikey_radarr, safe="")
         self.connection = HubConnectionBuilder() \
-            .with_url(f"{url_radarr()}/signalr/messages?access_token={quote(self.apikey_radarr, safe='')}",
-                      options={
-                          "verify_ssl": False,
-                          "headers": HEADERS
-                      }) \
+            .with_url(url, options=options) \
             .with_automatic_reconnect({
                 "type": "raw",
                 "keep_alive_interval": 5,

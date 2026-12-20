@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import gc
 import os
 import logging
@@ -50,7 +51,7 @@ def store_subtitles(sonarr_episode_id, use_cache=True):
     embedded_subtitles = []
     external_subtitles = []
 
-    if os.path.exists(mapped_path):
+    if media_store.exists(mapped_path):
         if settings.general.use_embedded_subs:
             logging.debug("BAZARR is trying to index embedded subtitles.")
             try:
@@ -141,13 +142,13 @@ def store_subtitles(sonarr_episode_id, use_cache=True):
             previously_indexed_subtitles_to_exclude = \
                 [x for x in previously_indexed_subtitles
                  if x['path'] and
-                 os.path.isfile(x['path']) and
-                 os.stat(x['path']).st_size == x['file_size']]
+                 media_store.isfile(x['path']) and
+                 media_store.stat(x['path']).st_size == x['file_size']]
 
             # Get previously indexed subtitles that no longer exist:
             previously_indexed_subtitles_to_delete = \
                 [path_mappings.path_replace_reverse(x['path']) for x in previously_indexed_subtitles
-                 if x['path'] and not os.path.isfile(x['path'])]
+                 if x['path'] and not media_store.isfile(x['path'])]
 
             if previously_indexed_subtitles_to_delete:
                 database.execute(
@@ -189,7 +190,7 @@ def store_subtitles(sonarr_episode_id, use_cache=True):
 
                 # We get custom language external subtitles
                 try:
-                    subtitle_size = os.stat(subtitle_path).st_size
+                    subtitle_size = media_store.stat(subtitle_path).st_size
                 except FileNotFoundError:
                     logging.debug(f"BAZARR skipping missing subtitle file: {subtitle_path}")
                     continue

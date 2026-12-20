@@ -2,6 +2,7 @@
 # fmt: off
 
 
+from app import media_store
 import logging
 import operator
 import os
@@ -75,7 +76,7 @@ def movies_download_subtitles(no: int | None, job_id: int | None = None, job_sub
 
     moviePath = path_mappings.path_replace_movie(movie.path)
 
-    if not os.path.exists(moviePath):
+    if not media_store.exists(moviePath):
         logging.debug(f"BAZARR movie file not found. Path mapping issue?: {moviePath}")
         jobs_queue.update_job_progress(job_id=job_id, progress_message=f"Movie path doesn't exists: {moviePath}")
         raise OSError
@@ -143,7 +144,7 @@ def movie_download_specific_subtitles(radarr_id, language, hi, forced, job_id=No
 
     moviePath = path_mappings.path_replace_movie(movieInfo.path)
 
-    if not os.path.exists(moviePath):
+    if not media_store.exists(moviePath):
         return 'Movie file not found. Path mapping issue?', 500
 
     sceneName = movieInfo.sceneName or 'None'

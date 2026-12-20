@@ -1,0 +1,10 @@
+[
+  {
+    "uri": "s3://replace-with-your-bucket/subtitles",
+    "mount": "/srv/media/subtitles",
+    "cache": "/var/cache/media-s3/bazarr",
+    "region": "us-east-1",
+    "cacheGiB": 20,
+    "readOnly": false
+  }
+]

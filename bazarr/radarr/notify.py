@@ -2,6 +2,7 @@
 
 import logging
 import requests
+from app.media_oauth import arr_request
 
 from app.config import settings
 from radarr.info import url_api_radarr
@@ -15,6 +16,6 @@ def notify_radarr(radarr_id):
             'name': 'RescanMovie',
             'movieId': int(radarr_id)
         }
-        requests.post(url, json=data, timeout=int(settings.radarr.http_timeout), verify=False, headers=HEADERS)
+        arr_request(requests.post, url, json=data, timeout=int(settings.radarr.http_timeout), verify=False, headers=HEADERS)
     except Exception:
         logging.exception('BAZARR cannot notify Radarr')

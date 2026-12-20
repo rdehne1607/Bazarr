@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import logging
 import os
 import srt
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 def validate_translation_params(video_path, source_srt_file, from_lang, to_lang):
     """Validate translation parameters."""
-    if not os.path.exists(source_srt_file):
+    if not media_store.exists(source_srt_file):
         raise FileNotFoundError(f"Source subtitle file not found: {source_srt_file}")
 
     if not from_lang or not to_lang:
@@ -155,7 +156,7 @@ def add_translator_info(dest_srt_file, info):
             return
 
         # Load the SRT content
-        with open(dest_srt_file, "r", encoding="utf-8") as f:
+        with media_store.open(dest_srt_file, "r", encoding="utf-8") as f:
             srt_content = f.read()
 
         # Parse subtitles
@@ -188,7 +189,7 @@ def add_translator_info(dest_srt_file, info):
         # Re-index and sort
         subtitles = list(srt.sort_and_reindex(subtitles))
 
-        with open(dest_srt_file, "w", encoding="utf-8") as f:
+        with media_store.open(dest_srt_file, "w", encoding="utf-8") as f:
             f.write(srt.compose(subtitles))
 
 

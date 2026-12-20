@@ -1,5 +1,6 @@
 # coding=utf-8
 
+from app import media_store
 import logging
 import os
 import subprocess
@@ -154,7 +155,7 @@ def extract_embedded_subtitle(subtitles_id, media_type, job_id=None, filename_su
         video_path = path_mappings.path_replace_movie(data.path)
         media_id = data.radarrId
 
-    if not os.path.isfile(video_path):
+    if not media_store.isfile(video_path):
         jobs_queue.update_job_name(job_id=job_id, new_job_name=f"Failed to extract embedded subtitles for video file "
                                                                f"{video_path}")
         raise OSError(f"Media file not found: {video_path}")
@@ -212,7 +213,7 @@ def extract_embedded_subtitle(subtitles_id, media_type, job_id=None, filename_su
         raise EmbeddedSubtitlesExtractionError(f"ffmpeg failed to extract embedded subtitles: {stderr or error}") \
             from error
 
-    if not os.path.isfile(subtitles_path):
+    if not media_store.isfile(subtitles_path):
         jobs_queue.update_job_name(job_id=job_id, new_job_name=f"Failed to extract embedded subtitles since file is "
                                                                f"missing: {subtitles_path}")
         raise EmbeddedSubtitlesExtractionError(f"Extracted subtitles file is missing: {subtitles_path}")

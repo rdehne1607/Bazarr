@@ -1,4 +1,5 @@
 # coding=utf-8
+from app import media_store
 import six
 import json
 import re
@@ -864,7 +865,7 @@ def scan_video(path, dont_use_actual_file=False, hints=None, providers=None, ski
     hints = hints or {}
 
     # check for non-existing path
-    if not dont_use_actual_file and not os.path.exists(path):
+    if not dont_use_actual_file and not media_store.exists(path):
         raise ValueError('Path does not exist')
 
     # check video extension
@@ -894,7 +895,7 @@ def scan_video(path, dont_use_actual_file=False, hints=None, providers=None, ski
     # size and hashes
     if not skip_hashing:
         hash_path = hash_from or path
-        video.size = os.path.getsize(hash_path)
+        video.size = media_store.getsize(hash_path)
         if video.size > 10485760:
             logger.debug('Size is %d', video.size)
             osub_hash = None
@@ -935,7 +936,7 @@ def _search_external_subtitles(path, languages=None, only_one=False, match_stric
     fn_no_ext_lower = fn_no_ext.lower() # unicodedata.normalize('NFC', fn_no_ext.lower())
     subtitles = {}
 
-    for entry in scandir(dirpath):
+    for entry in media_store.scandir(dirpath):
         if not entry.is_file(follow_symlinks=False):
             continue
 
@@ -1047,7 +1048,7 @@ def search_external_subtitles(path, languages=None, only_one=False, match_strict
             continue
         logger.debug("external subs: scanning path %s", abspath)
 
-        if os.path.isdir(os.path.dirname(abspath)):
+        if media_store.isdir(os.path.dirname(abspath)):
             subtitles.update(_search_external_subtitles(abspath, languages=languages, only_one=only_one,
                                                         match_strictness=match_strictness))
     logger.debug("external subs: found %s", subtitles)
@@ -1287,10 +1288,10 @@ def save_subtitles(file_path, subtitles, single=False, directory=None, chmod=Non
                 e.bazarr_failed_subtitle = subtitle  # type: ignore[attr-defined]
                 raise
             if content:
-                if os.path.exists(subtitle_path):
-                    os.remove(subtitle_path)
+                if not media_store.owns(subtitle_path) and media_store.exists(subtitle_path):
+                    media_store.remove(subtitle_path)
 
-                with open(subtitle_path, 'wb') as f:
+                with media_store.open(subtitle_path, 'wb') as f:
                     f.write(content)
                 subtitle.storage_path = subtitle_path
             else:
@@ -1298,7 +1299,7 @@ def save_subtitles(file_path, subtitles, single=False, directory=None, chmod=Non
 
         # change chmod if requested
         if chmod:
-            os.chmod(subtitle_path, chmod)
+            media_store.chmod(subtitle_path, chmod)
 
         saved_subtitles.append(subtitle)
 
